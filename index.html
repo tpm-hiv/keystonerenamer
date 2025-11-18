@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>File Renamer</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .drop-zone {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 60px 20px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: #f8f9ff;
+            margin-bottom: 30px;
+        }
+
+        .drop-zone:hover {
+            background: #f0f2ff;
+            border-color: #5a67d8;
+        }
+
+        .drop-zone.dragover {
+            background: #e6e9ff;
+            border-color: #4c51bf;
+            transform: scale(1.02);
+        }
+
+        .drop-zone-icon {
+            font-size: 48px;
+            color: #667eea;
+            margin-bottom: 15px;
+        }
+
+        .drop-zone-text {
+            color: #666;
+            font-size: 18px;
+            margin-bottom: 10px;
+        }
+
+        .drop-zone-subtext {
+            color: #999;
+            font-size: 14px;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .files-section {
+            margin-top: 30px;
+        }
+
+        .section-title {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .file-list {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .file-item {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 15px;
+            display: grid;
+            grid-template-columns: 50px 1fr auto;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            transition: all 0.3s;
+        }
+
+        .file-item:hover {
+            box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+        }
+
+        .file-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .file-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            font-size: 12px;
+            flex-shrink: 0;
+            box-shadow: 0 2px 4px rgba(76, 175, 80, 0.3);
+        }
+
+        .file-details {
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .file-name {
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            word-break: break-word;
+            flex-wrap: wrap;
+        }
+
+        .file-name span:first-child {
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .file-arrow {
+            color: #4caf50;
+            font-weight: bold;
+            font-size: 18px;
+            margin: 0 5px;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+            50% {
+                transform: scale(1.1);
+                opacity: 0.8;
+            }
+        }
+
+        .preview-input {
+            width: 100%;
+            padding: 8px 12px;
+            border: 2px solid #4caf50;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s;
+            min-width: 300px;
+            background: linear-gradient(90deg, #f0fff4 0%, #e8f5e9 100%);
+            font-weight: 500;
+            color: #2e7d32;
+        }
+
+        .preview-input:focus {
+            outline: none;
+            border-color: #2e7d32;
+            background: #e8f5e9;
+            box-shadow: 0 0 0 3px rgba(76, 175, 80, 0.2);
+        }
+
+        .preview-input.edited {
+            background: linear-gradient(90deg, #fff3e0 0%, #ffe0b2 100%);
+            border-color: #ff9800;
+            color: #e65100;
+        }
+
+        .preview-input.edited:focus {
+            border-color: #f57c00;
+            background: #ffe0b2;
+            box-shadow: 0 0 0 3px rgba(255, 152, 0, 0.2);
+        }
+
+        .remove-btn {
+            background: #ff4757;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.3s;
+        }
+
+        .remove-btn:hover {
+            background: #ff3838;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 15px 30px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-save {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-save:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-save:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-zip {
+            background: linear-gradient(135deg, #00a8cc, #0077b6);
+            color: white;
+        }
+
+        .btn-zip:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0, 168, 204, 0.4);
+        }
+
+        .btn-zip:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .btn-clear {
+            background: #f0f0f0;
+            color: #666;
+        }
+
+        .btn-clear:hover:not(:disabled) {
+            background: #e0e0e0;
+        }
+
+        .btn-clear:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px;
+        }
+
+        .success-message {
+            background: #4caf50;
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateY(-20px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        .supported-formats {
+            background: #f0f2ff;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 20px;
+        }
+
+        .supported-formats h3 {
+            color: #667eea;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .format-list {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .format-badge {
+            background: white;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            color: #666;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+    </style>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+</head>
+<body>
+    <div class="container">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 10px;">
+            <img src="https://keystonemax.com/assets/KeystoneLogo-xb19vfJE.png" alt="Keystone Logo" style="height: 50px; width: auto;">
+            <h1 style="margin: 0;">File Renamer</h1>
+        </div>
+        <p class="subtitle">Automatically rename subtitle files based on their extension</p>
+        
+        <div id="successMessage" class="success-message">
+            Files renamed and downloaded successfully!
+        </div>
+
+        <div class="drop-zone" id="dropZone">
+            <div class="drop-zone-icon">📁</div>
+            <div class="drop-zone-text">Drag & Drop Your Files Here</div>
+            <div class="drop-zone-subtext">or click to browse</div>
+            <input type="file" id="fileInput" class="file-input" multiple accept=".imscr,.xml,.txt,.stl">
+        </div>
+
+        <div class="files-section" id="filesSection" style="display: none;">
+            <h2 class="section-title">
+                <span>📋</span>
+                <span>Files to Rename</span>
+            </h2>
+            <div class="file-list" id="fileList"></div>
+        </div>
+
+        <div class="action-buttons">
+            <button class="btn btn-clear" id="clearBtn" disabled>Clear All</button>
+            <button class="btn btn-save" id="saveBtn" disabled title="Downloads files individually with delay">Save Individually 📥</button>
+            <button class="btn btn-zip" id="saveZipBtn" disabled title="Downloads all files in a single ZIP">Save as ZIP 📦</button>
+        </div>
+
+        <div class="supported-formats">
+            <h3>Supported Formats:</h3>
+            <div class="format-list">
+                <span class="format-badge">.stl → SubtitleSTL</span>
+                <span class="format-badge">.imscr → SubIMSCR</span>
+                <span class="format-badge">.xml → SubtitleTTML</span>
+                <span class="format-badge">.txt → SubtitleTXT</span>
+            </div>
+            <div style="margin-top: 15px; display: flex; gap: 20px; align-items: center; flex-wrap: wrap;">
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 20px; height: 20px; background: linear-gradient(90deg, #f0fff4, #e8f5e9); border: 2px solid #4caf50; border-radius: 4px;"></div>
+                    <span style="font-size: 12px; color: #666;">Auto-renamed</span>
+                </div>
+                <div style="display: flex; align-items: center; gap: 8px;">
+                    <div style="width: 20px; height: 20px; background: linear-gradient(90deg, #fff3e0, #ffe0b2); border: 2px solid #ff9800; border-radius: 4px;"></div>
+                    <span style="font-size: 12px; color: #666;">Manually edited</span>
+                </div>
+            </div>
+            <p style="margin-top: 15px; color: #666; font-size: 13px;">
+                ℹ️ Files are renamed only - content is preserved byte-for-byte without any modifications
+            </p>
+        </div>
+        
+        <div style="text-align: center; margin-top: 40px; padding-top: 30px; border-top: 1px solid #e0e0e0;">
+            <p style="color: #999; font-size: 14px;">
+                Made with ❤️ by Claude and people at <span style="color: #667eea; font-weight: 600;">Boulbi</span>.
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let files = [];
+
+        // Elements
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+        const filesSection = document.getElementById('filesSection');
+        const fileList = document.getElementById('fileList');
+        const saveBtn = document.getElementById('saveBtn');
+        const saveZipBtn = document.getElementById('saveZipBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const successMessage = document.getElementById('successMessage');
+
+        // Event Listeners
+        dropZone.addEventListener('click', () => fileInput.click());
+        fileInput.addEventListener('change', handleFileSelect);
+        saveBtn.addEventListener('click', saveAllFiles);
+        saveZipBtn.addEventListener('click', saveAsZip);
+        clearBtn.addEventListener('click', clearAllFiles);
+
+        // Drag and Drop Events
+        dropZone.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            dropZone.classList.add('dragover');
+        });
+
+        dropZone.addEventListener('dragleave', () => {
+            dropZone.classList.remove('dragover');
+        });
+
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            dropZone.classList.remove('dragover');
+            handleFiles(e.dataTransfer.files);
+        });
+
+        function handleFileSelect(e) {
+            handleFiles(e.target.files);
+        }
+
+        function handleFiles(fileList) {
+            const newFiles = Array.from(fileList).filter(file => {
+                const ext = file.name.split('.').pop().toLowerCase();
+                return ['imscr', 'xml', 'txt', 'stl'].includes(ext);
+            });
+
+            newFiles.forEach(file => {
+                const fileData = {
+                    original: file,
+                    originalName: file.name,
+                    newName: getRenamedFileName(file.name),
+                    id: Date.now() + Math.random()
+                };
+                files.push(fileData);
+            });
+
+            updateUI();
+        }
+
+        function getRenamedFileName(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            let newName = filename;
+
+            // Replace SubtitleSTL with the appropriate prefix based on extension
+            if (filename.includes('SubtitleSTL')) {
+                switch(ext) {
+                    case 'stl':
+                        // Keep SubtitleSTL for .stl files
+                        newName = filename;
+                        break;
+                    case 'imscr':
+                        newName = filename.replace('SubtitleSTL', 'SubIMSCR');
+                        break;
+                    case 'xml':
+                        newName = filename.replace('SubtitleSTL', 'SubtitleTTML');
+                        break;
+                    case 'txt':
+                        newName = filename.replace('SubtitleSTL', 'SubtitleTXT');
+                        break;
+                }
+            } else {
+                // If SubtitleSTL is not in the name, prepend the appropriate prefix
+                const nameWithoutExt = filename.substring(0, filename.lastIndexOf('.'));
+                switch(ext) {
+                    case 'stl':
+                        newName = `SubtitleSTL_${nameWithoutExt}.${ext}`;
+                        break;
+                    case 'imscr':
+                        newName = `SubIMSCR_${nameWithoutExt}.${ext}`;
+                        break;
+                    case 'xml':
+                        newName = `SubtitleTTML_${nameWithoutExt}.${ext}`;
+                        break;
+                    case 'txt':
+                        newName = `SubtitleTXT_${nameWithoutExt}.${ext}`;
+                        break;
+                }
+            }
+
+            return newName;
+        }
+
+        function updateUI() {
+            if (files.length > 0) {
+                filesSection.style.display = 'block';
+                saveBtn.disabled = false;
+                saveZipBtn.disabled = false;
+                clearBtn.disabled = false;
+                renderFileList();
+            } else {
+                filesSection.style.display = 'none';
+                saveBtn.disabled = true;
+                saveZipBtn.disabled = true;
+                clearBtn.disabled = true;
+            }
+        }
+
+        function renderFileList() {
+            if (files.length === 0) {
+                fileList.innerHTML = '<div class="empty-state">No files selected</div>';
+                return;
+            }
+
+            fileList.innerHTML = files.map(file => {
+                const fileSize = (file.original.size / 1024).toFixed(2);
+                return `
+                <div class="file-item" data-id="${file.id}">
+                    <div class="file-icon">${getFileExtension(file.originalName).toUpperCase()}</div>
+                    <div class="file-details">
+                        <div class="file-name">
+                            <div style="flex: 1;">
+                                <span style="font-size: 11px; color: #999; text-transform: uppercase; letter-spacing: 1px;">Original:</span>
+                                <div style="margin-top: 2px;">
+                                    <span title="${file.originalName}" style="color: #666;">${file.originalName}</span>
+                                    <span style="color: #999; font-size: 12px; margin-left: 8px;">(${fileSize} KB)</span>
+                                </div>
+                            </div>
+                            <span class="file-arrow">→</span>
+                        </div>
+                        <div style="margin-top: 10px;">
+                            <span style="font-size: 11px; color: #4caf50; text-transform: uppercase; letter-spacing: 1px; font-weight: 600;">New Name:</span>
+                            <input type="text" class="preview-input" value="${file.newName}" 
+                                   title="${file.newName}"
+                                   style="margin-top: 4px;"
+                                   onchange="updateFileName(${file.id}, this.value)">
+                        </div>
+                    </div>
+                    <button class="remove-btn" onclick="removeFile(${file.id})">Remove</button>
+                </div>
+            `}).join('');
+        }
+
+        function getFileExtension(filename) {
+            return filename.split('.').pop().toLowerCase();
+        }
+
+        function updateFileName(fileId, newName) {
+            const file = files.find(f => f.id === fileId);
+            if (file) {
+                file.newName = newName;
+                // Check if the name was manually edited (different from auto-generated)
+                const autoGeneratedName = getRenamedFileName(file.originalName);
+                file.wasEdited = newName !== autoGeneratedName;
+                
+                // Update visual feedback
+                const input = document.querySelector(`[data-id="${fileId}"] .preview-input`);
+                if (input) {
+                    if (file.wasEdited) {
+                        input.classList.add('edited');
+                    } else {
+                        input.classList.remove('edited');
+                    }
+                }
+            }
+        }
+
+        function removeFile(fileId) {
+            files = files.filter(f => f.id !== fileId);
+            updateUI();
+        }
+
+        function clearAllFiles() {
+            files = [];
+            updateUI();
+            fileInput.value = '';
+        }
+
+        async function saveAllFiles() {
+            // Show processing message
+            successMessage.textContent = 'Processing files... Please wait';
+            successMessage.style.display = 'block';
+            
+            // Download files with delay to avoid browser limitations
+            for (let i = 0; i < files.length; i++) {
+                const fileData = files[i];
+                
+                // Update progress message
+                successMessage.textContent = `Downloading file ${i + 1} of ${files.length}...`;
+                
+                // Create a new file with the same content but renamed
+                const newFile = new File([fileData.original], fileData.newName, {
+                    type: fileData.original.type || 'application/octet-stream'
+                });
+                
+                // Download the renamed file
+                const url = URL.createObjectURL(newFile);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileData.newName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // Add delay between downloads (except for the last file)
+                if (i < files.length - 1) {
+                    await new Promise(resolve => setTimeout(resolve, 500)); // 500ms delay
+                }
+            }
+
+            // Show success message
+            successMessage.textContent = `All ${files.length} files renamed and downloaded successfully!`;
+            successMessage.style.background = '#4caf50';
+            setTimeout(() => {
+                successMessage.style.display = 'none';
+                successMessage.style.background = '#4caf50'; // Reset to original color
+            }, 3000);
+
+            // Clear files after saving
+            setTimeout(() => {
+                clearAllFiles();
+            }, 2000);
+        }
+
+        async function saveAsZip() {
+            // Check if JSZip is available
+            if (typeof JSZip === 'undefined') {
+                alert('ZIP functionality is loading... Please try again in a moment.');
+                return;
+            }
+
+            // Show processing message
+            successMessage.textContent = 'Creating ZIP file... Please wait';
+            successMessage.style.display = 'block';
+            
+            const zip = new JSZip();
+            
+            // Add all files to ZIP
+            for (const fileData of files) {
+                zip.file(fileData.newName, fileData.original);
+            }
+            
+            // Generate ZIP file
+            try {
+                const content = await zip.generateAsync({type: 'blob'});
+                
+                // Create filename with timestamp
+                const timestamp = new Date().toISOString().slice(0, 19).replace(/[:-]/g, '');
+                const zipFilename = `renamed_files_${timestamp}.zip`;
+                
+                // Download the ZIP file
+                saveAs(content, zipFilename);
+                
+                // Show success message
+                successMessage.textContent = `ZIP file with ${files.length} renamed files downloaded successfully!`;
+                successMessage.style.background = '#4caf50';
+                setTimeout(() => {
+                    successMessage.style.display = 'none';
+                    successMessage.style.background = '#4caf50';
+                }, 3000);
+                
+                // Clear files after saving
+                setTimeout(() => {
+                    clearAllFiles();
+                }, 2000);
+            } catch (error) {
+                console.error('Error creating ZIP:', error);
+                successMessage.textContent = 'Error creating ZIP file. Please try individual download.';
+                successMessage.style.background = '#ff4757';
+                setTimeout(() => {
+                    successMessage.style.display = 'none';
+                    successMessage.style.background = '#4caf50';
+                }, 3000);
+            }
+        }
+
+        window.updateFileName = updateFileName;
+        window.removeFile = removeFile;
+    </script>
+</body>
+</html>
